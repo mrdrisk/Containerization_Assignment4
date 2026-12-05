@@ -1,0 +1,32 @@
+import logging
+from http import HTTPStatus
+from pathlib import Path
+from fastapi import FastAPI, Request
+
+DATA_FILE = Path(__file__).parent / "staff.txt"
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+)
+logger = logging.getLogger("staff_api")
+app = FastAPI(title="Staff API")
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    logger.info("Request: %s %s", request.method, request.url.path)
+    response = await call_next(request)
+    logger.info("Response: %s %s", response.status_code, HTTPStatus(response.status_code).phrase)
+    return response
+
+
+@app.get("/api/staff")
+def get_staff():
+    with open(DATA_FILE, encoding="utf-8") as f:
+        return [line.strip() for line in f if line.strip()]
+
+
+@app.get("/health")
+def health():
+    return {"status": "healthy"}
